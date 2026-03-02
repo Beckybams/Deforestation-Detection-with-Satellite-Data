@@ -1,0 +1,106 @@
+# Deforestation-Detection-with-Satellite-Data
+# Using Synthetic Satellite Data
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import classification_report, confusion_matrix, accuracy_score
+import seaborn as sns
+
+# -------------------------------
+# 1. Generate Synthetic Satellite Data
+# -------------------------------
+
+np.random.seed(42)
+n_samples = 1000
+
+# Synthetic environmental features
+ndvi = np.random.uniform(0.1, 0.9, n_samples)  # Vegetation index
+temperature = np.random.uniform(20, 40, n_samples)  # Celsius
+rainfall = np.random.uniform(0, 300, n_samples)  # mm
+soil_moisture = np.random.uniform(0.1, 0.6, n_samples)
+co2_level = np.random.uniform(350, 500, n_samples)
+
+# Create synthetic deforestation label
+# Low NDVI + low rainfall + high temperature = more likely deforestation
+deforestation = (
+    (ndvi < 0.4) &
+    (rainfall < 100) &
+    (temperature > 30)
+).astype(int)
+
+# Create DataFrame
+data = pd.DataFrame({
+    "NDVI": ndvi,
+    "Temperature": temperature,
+    "Rainfall": rainfall,
+    "Soil_Moisture": soil_moisture,
+    "CO2_Level": co2_level,
+    "Deforestation": deforestation
+})
+
+print("Dataset Preview:")
+print(data.head())
+
+# -------------------------------
+# 2. Split Data
+# -------------------------------
+
+X = data.drop("Deforestation", axis=1)
+y = data["Deforestation"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# -------------------------------
+# 3. Train Model
+# -------------------------------
+
+model = RandomForestClassifier(n_estimators=100, random_state=42)
+model.fit(X_train, y_train)
+
+# -------------------------------
+# 4. Evaluate Model
+# -------------------------------
+
+y_pred = model.predict(X_test)
+
+print("\nModel Accuracy:", accuracy_score(y_test, y_pred))
+print("\nClassification Report:\n", classification_report(y_test, y_pred))
+
+# Confusion Matrix
+plt.figure()
+sns.heatmap(confusion_matrix(y_test, y_pred), 
+            annot=True, fmt='d')
+plt.title("Confusion Matrix")
+plt.xlabel("Predicted")
+plt.ylabel("Actual")
+plt.show()
+
+# -------------------------------
+# 5. Feature Importance
+# -------------------------------
+
+feature_importance = pd.DataFrame({
+    "Feature": X.columns,
+    "Importance": model.feature_importances_
+}).sort_values(by="Importance", ascending=False)
+
+print("\nFeature Importance:\n", feature_importance)
+
+plt.figure()
+plt.bar(feature_importance["Feature"], feature_importance["Importance"])
+plt.title("Feature Importance for Deforestation Detection")
+plt.xticks(rotation=45)
+plt.show()
+
+# -------------------------------
+# 6. Save Dataset to CSV
+# -------------------------------
+
+data.to_csv("synthetic_deforestation_data.csv", index=False)
+
+print("\nSynthetic dataset saved as 'synthetic_deforestation_data.csv'")file11
